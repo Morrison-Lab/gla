@@ -80,14 +80,14 @@
       fi
       mkdir -p "$GLA_R_HELPERS_DIR"
       for helper in safe_char safe_num map_severity lint_to_codequality; do
-        HELPER_URL="${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/scripts%2FR%2F${helper}.R/raw?ref=${GLA_REF}"
+        HELPER_URL="${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/scripts%2FR%2F${helper}.R/raw"
         HTTP_CODE=$(curl -sS -w '%{http_code}' --header "$GLA_AUTH_HEADER" \
-          "$HELPER_URL" -o "${GLA_R_HELPERS_DIR}/${helper}.R") || true
+          --get --data-urlencode "ref=${GLA_REF}" "$HELPER_URL" -o "${GLA_R_HELPERS_DIR}/${helper}.R") || true
         HTTP_CODE="${HTTP_CODE:-000}"
         [[ "$HTTP_CODE" =~ ^[0-9]+$ ]] || HTTP_CODE=000
         if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
           echo "ERROR: Failed to fetch scripts/R/${helper}.R from gla (HTTP $HTTP_CODE)" >&2
-          echo "  URL: $HELPER_URL" >&2
+          echo "  URL: $HELPER_URL (ref $GLA_REF)" >&2
           echo "  Check GLA_PROJECT_ID and GLA_REF values." >&2
           exit 1
         fi
@@ -101,7 +101,7 @@
     - |
       set -euo pipefail
       set +x
-      LINT_SCRIPT_URL="${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/scripts%2Flint-codequality.R/raw?ref=${GLA_REF}"
+      LINT_SCRIPT_URL="${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/scripts%2Flint-codequality.R/raw"
       if [[ -n "${GITLAB_TOKEN:-}" ]]; then
         GLA_AUTH_HEADER="PRIVATE-TOKEN: ${GITLAB_TOKEN}"
       elif [[ -n "${CI_JOB_TOKEN:-}" ]]; then
@@ -111,13 +111,13 @@
         exit 1
       fi
       HTTP_CODE=$(curl -sS -w '%{http_code}' --header "$GLA_AUTH_HEADER" \
-        "$LINT_SCRIPT_URL" -o .gla-lint-codequality.R) || true
+        --get --data-urlencode "ref=${GLA_REF}" "$LINT_SCRIPT_URL" -o .gla-lint-codequality.R) || true
       HTTP_CODE="${HTTP_CODE:-000}"
       # Ensure HTTP_CODE is numeric (curl can emit unexpected output on failure)
       [[ "$HTTP_CODE" =~ ^[0-9]+$ ]] || HTTP_CODE=000
       if [[ "$HTTP_CODE" -lt 200 || "$HTTP_CODE" -ge 300 ]]; then
         echo "ERROR: Failed to fetch lint-codequality.R from gla (HTTP $HTTP_CODE)" >&2
-        echo "  URL: $LINT_SCRIPT_URL" >&2
+        echo "  URL: $LINT_SCRIPT_URL (ref $GLA_REF)" >&2
         echo "  Check GLA_PROJECT_ID and GLA_REF values." >&2
         exit 1
       fi

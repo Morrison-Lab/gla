@@ -36,7 +36,7 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends bats
           # The tests shell out to these, and a missing one fails with exit
           # 127, which reads as a broken test.
-          for tool in bats jq git ruby; do
+          for tool in bats jq git ruby curl python3; do
             command -v "$tool" >/dev/null 2>&1 || {
               echo "::error::$tool is not installed"
               exit 1
