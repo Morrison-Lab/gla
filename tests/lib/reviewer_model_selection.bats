@@ -89,18 +89,21 @@ curl() {
     export GITLAB_TOKEN="mock-pat-token"
     export CI_API_V4_URL="https://gitlab.example/api/v4"
     export GLA_PROJECT_ID="2058"
-    export GLA_REF="main"
+    export GLA_REF="release+1"
 
     curl() {
       local header=""
       local dest=""
       local url=""
+      local data=""
       local prev=""
       for arg in "$@"; do
         if [[ "$prev" == "--header" ]]; then
           header="$arg"
         elif [[ "$prev" == "-o" ]]; then
           dest="$arg"
+        elif [[ "$prev" == "--data-urlencode" ]]; then
+          data="$arg"
         fi
         if [[ "$arg" == http* ]]; then
           url="$arg"
@@ -108,7 +111,7 @@ curl() {
         prev="$arg"
       done
 
-      printf "%s -> %s -> %s\n" "$header" "$url" "$dest" >> "$CURL_LOG"
+      printf "%s -> %s [%s] -> %s\n" "$header" "$url" "$data" "$dest" >> "$CURL_LOG"
 
       if [[ "$header" == JOB-TOKEN:* ]]; then
         return 22
@@ -154,8 +157,8 @@ curl() {
 
   first_call=$(sed -n '1p' "$curl_log")
   second_call=$(sed -n '2p' "$curl_log")
-  [[ "$first_call" == "JOB-TOKEN: mock-job-token -> https://gitlab.example/api/v4/projects/2058/repository/files/scripts%2Fclaude-review.sh/raw?ref=main -> .gitlab/scripts/claude-review.sh" ]]
-  [[ "$second_call" == "PRIVATE-TOKEN: mock-pat-token -> https://gitlab.example/api/v4/projects/2058/repository/files/scripts%2Fclaude-review.sh/raw?ref=main -> .gitlab/scripts/claude-review.sh" ]]
+  [[ "$first_call" == "JOB-TOKEN: mock-job-token -> https://gitlab.example/api/v4/projects/2058/repository/files/scripts%2Fclaude-review.sh/raw [ref=release+1] -> .gitlab/scripts/claude-review.sh" ]]
+  [[ "$second_call" == "PRIVATE-TOKEN: mock-pat-token -> https://gitlab.example/api/v4/projects/2058/repository/files/scripts%2Fclaude-review.sh/raw [ref=release+1] -> .gitlab/scripts/claude-review.sh" ]]
 }
 
 @test "reviewer script fetch uses JOB-TOKEN directly when successful without retrying" {

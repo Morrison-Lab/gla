@@ -33,8 +33,9 @@ Acted-By: ci-bot"
 }
 
 _open_or_link_mr() {
-  EXISTING_MR=$(curl -s --header "PRIVATE-TOKEN: $GITLAB_TOKEN" \
-    "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests?source_branch=${NEW_BRANCH}&state=opened" \
+  EXISTING_MR=$(curl -s --header "PRIVATE-TOKEN: $GITLAB_TOKEN" --get \
+    --data-urlencode "source_branch=${NEW_BRANCH}" --data-urlencode "state=opened" \
+    "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests" \
     | jq -r '.[0] // empty')
   EXISTING_MR_IID=$(echo "$EXISTING_MR" | jq -r '.iid // empty')
   EXISTING_MR_URL=$(echo "$EXISTING_MR" | jq -r '.web_url // empty')

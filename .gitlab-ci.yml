@@ -53,10 +53,11 @@ bats-tests:
       # ruby is not incidental: version_check_auth_header.bats and
       # reviewer_model_selection.bats use `ruby -ryaml` to pull a script block
       # out of a template, so without it four tests fail in setup().
-      apt-get install -y -qq --no-install-recommends bats jq git ruby ca-certificates
+      # ref_encoding.bats runs the real curl against a python3 server.
+      apt-get install -y -qq --no-install-recommends bats jq git ruby curl python3 ca-certificates
       # apt-get update exits 0 even when every index fails to download, so check
       # the tools directly rather than trusting the exit status above.
-      for tool in bats jq git ruby; do
+      for tool in bats jq git ruby curl python3; do
         command -v "$tool" >/dev/null 2>&1 || {
           echo "ERROR: $tool was not installed; cannot continue." >&2
           exit 1

@@ -124,15 +124,15 @@
       fetch_gla_file() {
         local source_path="$1"
         local destination="$2"
-        local url="${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/${source_path}/raw?ref=${GLA_REF}"
+        local url="${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/${source_path}/raw"
 
         if [[ -n "${CI_JOB_TOKEN:-}" ]] &&
-          curl -fsS --header "JOB-TOKEN: ${CI_JOB_TOKEN}" "$url" -o "$destination"; then
+          curl -fsS --header "JOB-TOKEN: ${CI_JOB_TOKEN}" --get --data-urlencode "ref=${GLA_REF}" "$url" -o "$destination"; then
           return 0
         fi
 
         echo "WARNING: Job-token fetch failed for ${source_path}; retrying with GITLAB_TOKEN." >&2
-        curl -fsS --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" "$url" -o "$destination"
+        curl -fsS --header "PRIVATE-TOKEN: ${GITLAB_TOKEN}" --get --data-urlencode "ref=${GLA_REF}" "$url" -o "$destination"
       }
 
       if [[ ! -f .gitlab/scripts/claude-review.sh ]]; then
@@ -282,8 +282,8 @@
       mkdir -p .gitlab/scripts/lib
       if [[ ! -f .gitlab/scripts/claude-respond.sh ]]; then
         echo "Fetching claude-respond.sh from gla (project ${GLA_PROJECT_ID}, ref ${GLA_REF})..."
-        curl -sf --header "$GLA_AUTH_HEADER" \
-          "${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/scripts%2Fclaude-respond.sh/raw?ref=${GLA_REF}" \
+        curl -sf --header "$GLA_AUTH_HEADER" --get --data-urlencode "ref=${GLA_REF}" \
+          "${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/scripts%2Fclaude-respond.sh/raw" \
           -o .gitlab/scripts/claude-respond.sh \
           || { echo "ERROR: Failed to fetch claude-respond.sh from gla"; exit 1; }
       else
@@ -297,8 +297,8 @@
       FETCHED_COUNT=0
       for lib in $LIB_FILES; do
         if [[ ! -f ".gitlab/scripts/lib/${lib}" ]]; then
-          curl -sf --header "$GLA_AUTH_HEADER" \
-            "${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/scripts%2Flib%2F${lib}/raw?ref=${GLA_REF}" \
+          curl -sf --header "$GLA_AUTH_HEADER" --get --data-urlencode "ref=${GLA_REF}" \
+            "${CI_API_V4_URL}/projects/${GLA_PROJECT_ID}/repository/files/scripts%2Flib%2F${lib}/raw" \
             -o ".gitlab/scripts/lib/${lib}" \
             || { echo "ERROR: Failed to fetch lib/${lib} from gla"; exit 1; }
           FETCHED_COUNT=$((FETCHED_COUNT + 1))

@@ -73,7 +73,7 @@ run_fetch() {
   [ "$status" -eq 0 ]
   for helper in safe_char safe_num map_severity lint_to_codequality; do
     [ -s ".gla-R/${helper}.R" ]
-    grep -F "repository/files/scripts%2FR%2F${helper}.R/raw?ref=v1.2.3" "$CURL_LOG"
+    grep -F -- "--get --data-urlencode ref=v1.2.3 https://gitlab.example/api/v4/projects/2058/repository/files/scripts%2FR%2F${helper}.R/raw -o" "$CURL_LOG"
   done
   grep -F 'JOB-TOKEN: job-token' "$CURL_LOG"
 }
@@ -115,6 +115,7 @@ run_fetch() {
   run_fetch GITLAB_TOKEN=masked-pat-token CI_JOB_TOKEN=masked-job-token bash "$LINT_SCRIPT"
   [ "$status" -eq 0 ]
   grep -F 'PRIVATE-TOKEN: masked-pat-token' "$CURL_LOG"
+  grep -F -- "--get --data-urlencode ref=v1.2.3 https://gitlab.example/api/v4/projects/2058/repository/files/scripts%2Flint-codequality.R/raw -o" "$CURL_LOG"
   [ ! -e "$BATS_TEST_TMPDIR/.gla_auth_header" ]
 }
 
