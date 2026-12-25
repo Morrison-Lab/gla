@@ -80,6 +80,7 @@ automatically via `ref: main`.
 - **`GLA_REF` is URL-encoded when a template fetches a script.**
   `lint.yml` and `claude.yml` pasted the ref into the URL,
   so a ref holding `+`, `#` or `&` asked GitLab for a different ref (#26).
+  `version-check.yml` and `git-push-issue.sh` now encode the source branch in the same way.
 
 - **Removed the tracked `.gitlab/scripts/` copy.**
   The directory is git-ignored and filled at job runtime, yet 16 files in it were tracked.

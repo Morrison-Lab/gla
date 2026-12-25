@@ -67,8 +67,9 @@
       if [ -n "${CI_MERGE_REQUEST_IID:-}" ]; then
         MR_IID="$CI_MERGE_REQUEST_IID"
       else
-        MR_IID=$(curl -sf --header "$AUTH_HEADER" \
-          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests?source_branch=${CI_COMMIT_REF_NAME}&state=opened" \
+        MR_IID=$(curl -sf --header "$AUTH_HEADER" --get \
+          --data-urlencode "source_branch=${CI_COMMIT_REF_NAME}" --data-urlencode "state=opened" \
+          "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/merge_requests" \
           | jq -r '.[0].iid // empty' || true)
       fi
       if [ -n "$MR_IID" ]; then

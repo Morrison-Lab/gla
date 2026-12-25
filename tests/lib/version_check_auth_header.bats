@@ -27,7 +27,7 @@ setup() {
   export CURL_LOG
   curl() {
     printf '%s\n' "$*" >> "$CURL_LOG"
-    if [[ "$*" == *'merge_requests?'* ]]; then
+    if [[ "$*" == *'source_branch='* ]]; then
       printf '[{"iid":7}]'
       return 0
     fi

@@ -20,7 +20,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         parts = urllib.parse.urlsplit(self.path)
         path = urllib.parse.unquote(parts.path)
-        ref = urllib.parse.parse_qs(parts.query).get("ref", [""])[0]
+        query = urllib.parse.parse_qs(parts.query)
+        if path.endswith("/merge_requests"):
+            with open(requests, "a") as log:
+                log.write(f"branch={query['source_branch']} state={query.get('state')}{chr(10)}")
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"[]")
+            return
+        ref = query.get("ref", [""])[0]
         with open(requests, "a") as log:
             log.write(f"{path.split('/files/')[1]} {ref}|{chr(10)}")
         name = path.rsplit("/", 2)[1]
@@ -63,6 +71,7 @@ run_step() {
   run env PATH="$BATS_TEST_TMPDIR/bin:$PATH" no_proxy=127.0.0.1 NO_PROXY=127.0.0.1 \
     CI_JOB_TOKEN=job GITLAB_TOKEN= GLA_AUTH_HEADER="JOB-TOKEN: job" \
     CI_API_V4_URL="http://127.0.0.1:$(cat "$PORT_FILE")/api/v4" GLA_PROJECT_ID=1 \
+    CI_PROJECT_ID=2 CI_COMMIT_REF_NAME='feat+1#2&x' CI_MERGE_REQUEST_IID= \
     GLA_REF='release+1#2 &x' GLA_R_HELPERS_DIR=.gla-R bash "$BATS_TEST_TMPDIR/step.sh"
 }
 
@@ -96,7 +105,18 @@ assert_ref_arrived() {
   grep -qF 'scripts/lib/logging.sh/raw ' "$REQUESTS"
 }
 
-@test "no template pastes a ref into a fetched URL" {
-  run grep -nE '^[^#]*(curl|URL=|url=|https?://|API_V4_URL).*[?&]ref=\$' "$TEMPLATES"/*.yml
-  [ "$status" -eq 1 ]
+@test "the version check asks for the merge request of the exact branch" {
+  step=$(ruby -ryaml -e '
+    puts YAML.load_file(ARGV[0]).fetch(".gla-version-check").fetch("script").index { |s| s.include?("source_branch=") }
+  ' "$TEMPLATES/version-check.yml")
+  run_step version-check.yml .gla-version-check script "$step"
+  grep -qxF "branch=['feat+1#2&x'] state=['opened']" "$REQUESTS"
+}
+
+@test "no template or script pastes a ref or branch into a fetched URL" {
+  run grep -rnE '^[^#]*(curl|URL=|url=|https?://|API_V4_URL).*[?&](ref|source_branch)=\$\{?[A-Z]' \
+    "$TEMPLATES" "$BATS_TEST_DIRNAME/../../scripts"
+  # claude-review.sh encodes its branch first, in ENCODED_BRANCH.
+  output=$(grep -v '\${ENCODED_' <<< "$output" || true)
+  [ -z "$output" ]
 }
