@@ -14,14 +14,17 @@ Working facts for anyone (human or `@claude`) developing this repo itself.
   `.github/workflows/` tests and reviews pull requests on GitHub, where changes are merged.
 
 A new file in `scripts/lib/` or `scripts/R/` must also be added to the list in the template that fetches it.
-The `check-lib-files-sync` job (`.gitlab-ci.yml`) and `tests/lib/lint_r_helpers_fetch.bats` fail when a list is out of date.
+`tests/lib/lint_r_helpers_fetch.bats` fails when the R list is out of date.
+For `scripts/lib/`, `check-lib-files-sync` in `.gitlab-ci.yml` compares only the respond job's `LIB_FILES`,
+and it runs on GitLab, not on a GitHub pull request.
+The review job names its own files in `templates/claude.yml`, and nothing checks that list against what the script sources.
 
 ## Tests
 
 Run these from the repository root:
 
 ```bash
-bats tests/lib/                                         # needs jq, git and ruby
+bats tests/lib/                                         # needs jq, git, ruby, curl and python3
 python3 -m unittest discover -s tests -p "test_*.py"
 Rscript -e 'testthat::test_file("tests/R/test-codequality.R", stop_on_failure = TRUE)'  # needs testthat, digest and jsonlite
 ```
