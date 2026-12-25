@@ -18,12 +18,15 @@ Non-breaking improvements land on `main` continuously.
 | `ref:` value | Behavior |
 |---|---|
 | `main` | Always latest — you get fixes immediately but may hit breaking changes |
-| `v2` | Pinned to a stable release — opt in to breaking changes on your schedule |
+| a commit SHA | Pinned — opt in to changes on your schedule |
 
-> **Current stable tag: `v2`** (2025-06-17) — renamed `claude-respond` stage
-> to `claude`. See [CHANGELOG.md](CHANGELOG.md) for details and migration steps.
+> **This GitHub repository has no tags yet.**
+> The changelog's `v1` and `v2` name tags on GitLab,
+> so `ref: v2` works only if your GitLab copy of gla has that tag.
+> Until the first release is tagged
+> ([#16](https://github.com/Morrison-Lab/gla/issues/16)), pin a commit SHA.
 
-To find the latest tag:
+To see whether a tag exists yet:
 - **GitLab UI:** Repository → Tags (sorted by date)
 - **CLI:** `git ls-remote --tags --refs https://gitlab.example.com/example-group/gla.git | sed 's#.*/##' | sort -V | tail -1`
 
@@ -34,7 +37,7 @@ In your repo's `.gitlab-ci.yml`:
 ```yaml
 include:
   - project: 'example-group/gla'
-    ref: v2  # or 'main' for always-latest
+    ref: main  # or a commit SHA, to pin
     file:
       # ── Required ──────────────────────────────────────────────────────
       - '/templates/workflow.yml'        # Prevents duplicate pipelines
@@ -42,9 +45,7 @@ include:
       # ── Standard R package CI ─────────────────────────────────────────
       - '/templates/check-package.yml'   # R CMD check
       - '/templates/lint.yml'            # lintr + Code Quality report
-      # Semantic line breaks check. Added after the v2 tag, so it is only
-      # available on `ref: main` until the next tag is cut -- uncommenting it
-      # under `ref: v2` fails pipeline creation with "file not found".
+      # Semantic line breaks check (optional).
       # - '/templates/check-new-line-breaks.yml'
       - '/templates/test-coverage.yml'   # covr coverage badge
       - '/templates/docs-check.yml'      # roxygen2 up-to-date check
@@ -56,9 +57,7 @@ include:
 
       # ── Security ─────────────────────────────────────────────────────
       - '/templates/security.yml'        # SAST + secret detection
-      # PHI scan (gha's check-phi.py). Added after the v2 tag, so it is only
-      # available on `ref: main` until the next tag is cut -- uncommenting it
-      # under `ref: v2` fails pipeline creation with "file not found".
+      # PHI scan with gha's check-phi.py (optional).
       # - '/templates/check-phi.yml'
 
       # ── AI review (optional) ─────────────────────────────────────────
