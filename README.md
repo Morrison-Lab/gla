@@ -18,12 +18,20 @@ Non-breaking improvements land on `main` continuously.
 | `ref:` value | Behavior |
 |---|---|
 | `main` | Always latest — you get fixes immediately but may hit breaking changes |
-| `v2` | Pinned to a stable release — opt in to breaking changes on your schedule |
+| a commit SHA | Pinned templates — opt in to changes on your schedule |
 
-> **Current stable tag: `v2`** (2025-06-17) — renamed `claude-respond` stage
-> to `claude`. See [CHANGELOG.md](CHANGELOG.md) for details and migration steps.
+`ref:` pins the templates only.
+The lint and Claude jobs also fetch scripts from gla at `GLA_REF`, which defaults to `main`,
+so set `GLA_REF` to the same commit SHA to pin those as well.
 
-To find the latest tag:
+> **This GitHub repository has no tags yet.**
+> The changelog's `v1` and `v2` name tags on GitLab,
+> so `ref: v2` works only if your GitLab copy of gla has that tag,
+> and `v2` predates `check-new-line-breaks.yml` and `check-phi.yml`.
+> Until the first release is tagged
+> ([#16](https://github.com/Morrison-Lab/gla/issues/16)), pin a commit SHA.
+
+To see whether a tag exists yet:
 - **GitLab UI:** Repository → Tags (sorted by date)
 - **CLI:** `git ls-remote --tags --refs https://gitlab.example.com/example-group/gla.git | sed 's#.*/##' | sort -V | tail -1`
 
@@ -34,7 +42,7 @@ In your repo's `.gitlab-ci.yml`:
 ```yaml
 include:
   - project: 'example-group/gla'
-    ref: v2  # or 'main' for always-latest
+    ref: main  # or a commit SHA, to pin (then set GLA_REF too)
     file:
       # ── Required ──────────────────────────────────────────────────────
       - '/templates/workflow.yml'        # Prevents duplicate pipelines
@@ -42,9 +50,7 @@ include:
       # ── Standard R package CI ─────────────────────────────────────────
       - '/templates/check-package.yml'   # R CMD check
       - '/templates/lint.yml'            # lintr + Code Quality report
-      # Semantic line breaks check. Added after the v2 tag, so it is only
-      # available on `ref: main` until the next tag is cut -- uncommenting it
-      # under `ref: v2` fails pipeline creation with "file not found".
+      # Semantic line breaks check (optional).
       # - '/templates/check-new-line-breaks.yml'
       - '/templates/test-coverage.yml'   # covr coverage badge
       - '/templates/docs-check.yml'      # roxygen2 up-to-date check
@@ -56,9 +62,7 @@ include:
 
       # ── Security ─────────────────────────────────────────────────────
       - '/templates/security.yml'        # SAST + secret detection
-      # PHI scan (gha's check-phi.py). Added after the v2 tag, so it is only
-      # available on `ref: main` until the next tag is cut -- uncommenting it
-      # under `ref: v2` fails pipeline creation with "file not found".
+      # PHI scan with gha's check-phi.py (optional).
       # - '/templates/check-phi.yml'
 
       # ── AI review (optional) ─────────────────────────────────────────
@@ -409,11 +413,10 @@ Edit templates in `templates/` and scripts in `scripts/`. Changes to `main`
 are immediately picked up by repos that reference `ref: main`. For breaking
 changes:
 
-1. Merge the breaking change to `main`
-2. Create a new major version tag (`git tag -a vN -m "..."` + push)
-3. Update [CHANGELOG.md](CHANGELOG.md) with migration instructions
+1. Add migration instructions to [CHANGELOG.md](CHANGELOG.md) in the same pull request
+2. Merge the breaking change to `main`
+3. Once the first release exists ([#16](https://github.com/Morrison-Lab/gla/issues/16)), create a new major version tag
 4. Notify consumer repos (see [REVDEPS.md](REVDEPS.md) for known consumers)
-5. Update the "Current stable tag" line in this README
 
 ## Contributors
 
